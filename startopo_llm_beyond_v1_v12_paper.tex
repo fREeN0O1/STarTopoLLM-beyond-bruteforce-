@@ -1,0 +1,370 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[letterpaper,margin=22mm]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{primary}{RGB}{24,58,108}
+\definecolor{accent}{RGB}{185,28,28}
+\definecolor{muted}{RGB}{90,98,110}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=primary,
+  pdftitle={When Geometry Breaks Brute-Force Scaling: FLOP-Audited Boundary Laws, Exact Simplex Fisher-Replay EBTs, and Zero-Hardcode Curvature-Order MoEs},
+  pdfauthor={STarTopo Research Initiative}
+}
+
+\setlength{\parskip}{5pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{muted}\textsc{STarTopo-LLM-Beyond (v1--v12) Technical Manuscript}}
+\fancyhead[R]{\footnotesize\color{muted}Preprint --- Audited Tesla T4 \& Float64 Scaling Study}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}{Remark}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{5pt}\noindent\colorbox{primary!7}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{3pt}\textbf{\color{primary}#1:}\hspace{0.45em}#2\vspace{3pt}%
+    }%
+  }\vspace{5pt}%
+}
+
+\begin{document}
+
+% =============================================================================
+% TITLE & ABSTRACT (NeurIPS / ICLR Style)
+% =============================================================================
+\begin{center}
+  {\LARGE\bfseries When Geometry Breaks Brute-Force Scaling:\\
+  FLOP-Audited Boundary Laws, Exact Simplex Fisher-Replay EBTs,\\
+  and Zero-Hardcode Curvature-Order MoEs\par}
+  \vspace{10pt}
+  {\large STarTopo Research Initiative (\texttt{starTopo\_llm\_beyond} v1--v12)\par}
+  \vspace{4pt}
+  {\small\color{muted}Audited Compute Suite: Float64 CPU \& NVIDIA Tesla T4 GPU \textbar{} Zero Compute-Phase I/O \textbar{} \texttt{FlopCounterMode} Verified\par}
+\end{center}
+
+\vspace{4pt}
+\hrule height 0.8pt
+\vspace{8pt}
+
+\begin{abstract}
+\noindent Mainstream neural scaling studies conclude that most architectural modifications shift only the constant error floor while leaving the compute power-law exponent $\alpha$ in $\mathrm{Error}(C) \propto C^{-\alpha}$ unchanged. Through a twelve-generation, FLOP-audited empirical and theoretical study (\texttt{starTopo\_llm\_beyond} v1--v12) spanning float64 spectral benchmarks and NVIDIA Tesla T4 GPU experiments under strict zero compute-phase I/O and cryptographic/unsatisfiable negative controls, we map the exact necessary and sufficient boundary where topological and geometric operators \emph{do} steepen $\alpha$---and where algebraic or optimization obstructions prevent breakout. Our investigation establishes three core results:
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{The 1D-to-2D Whitney Obstruction (v5--v8a, v10a):} Scalar attention-2-simplices $S=(P_0 P_0)\odot P_0$ (v7: $39.53\%$) and even antisymmetric trilinear Sarrus-rule 2-simplicial attention over 1D edge-fact tokens (v10a: $37.67\%$ at $1.34\times$ FLOPs) fail on undirected cycle parity because line-graph triangles conflate 3-stars $K_{1,3}$ with 3-cycles $K_3$. Lifting the identical task into index-contracted 2D pair geometry (v8a) achieves $100.00\%$ test accuracy ($\mathrm{CE}=8.37\times 10^{-5}$, $180\times$ lower) and doubles $\alpha$ ($2.22$ vs.\ $1.12$) at $22.5\%$ fewer FLOPs.
+  \item \textbf{Exact Simplex Fisher-Replay Energy-Based Transformers (v8b--v9, v10b, v11a, v12b):} Under confident/saturated Transformer priors ($\max_c p_c \approx 0.84\text{--}0.88$), Euclidean latent gradient descent collapses ($34.2\% \to 5.0\%$ exact solves in v9), and a supervised neural EBT with held-out $R^2=0.9936$ hits $0.0\%$ exact solves due to off-manifold surrogate-gradient drift (v10b). Exploiting the exact categorical-simplex identity $\mathbf{F}(z)^{-1}\nabla_z E_\theta = \nabla_p E_\theta$ together with Sobolev Fisher-trajectory replay calibration (v11a) shatters the $0.0\%$ neural EBT wall to $14.17\% \pm 6.21\%$ exact solves ($14.44\%$ with Kempe escape) and $\alpha_{\mathrm{infer}}=0.410 \pm 0.021$ vs.\ $0.116 \pm 0.020$ for Replay-Euclidean at identical FLOPs ($913.1\,\text{MFLOPs}$), with $0.0\%$ false positives on planted-$K_4$ unsatisfiable controls.
+  \item \textbf{Zero-Hardcode Curvature-Order MoE Scaling \& Real-World Cora Breakout (v10c, v11b--v12a):} Routing jointly across Riemannian curvature ($K<0$ Lorentzian hyperboloid) and simplicial order (1-simplex vs.\ 2-simplex) achieves $100.0\%$ joint exact accuracy and $\alpha_{\mathrm{joint}}=3.16 \pm 0.51$ at $2.13\times$ fewer FLOPs than pure simplicial (v10c). Eliminating all precomputed triangle indices via learned Johnson-Lindenstrauss 2-hop wedge contraction plus multiscale Lorentzian landmarks (v12a) scales to $N=2{,}708$ on the real-world Cora citation network (5 seeds), improving multi-hop citation hierarchy by $+11.77$ points ($56.37\% \pm 2.22\%$ vs.\ $44.60\% \pm 4.81\%$ Euclidean, non-overlapping $95\%$ CIs) and real triadic link prediction by $+3.66$ points ($66.60\%$ vs.\ $62.94\%$) at $1.34\times$ FLOPs, whereas 1-hop text-homophily topic classification remains a clean statistical tie (v11c: $71.03\%$ vs.\ $71.25\%$).
+\end{enumerate}
+\end{abstract}
+
+\vspace{4pt}
+\hrule height 0.8pt
+\vspace{8pt}
+
+% =============================================================================
+% SECTION 1: INTRODUCTION
+% =============================================================================
+\section{Architectural Scaling Exponents Require Symmetry Alignment}
+
+Empirical scaling laws for large language models indicate that while data curation can alter the power-law exponent $\alpha$, most architectural and optimizer changes shift only the constant error offset without steepening $\alpha$~\cite{roy2026fastsimplex}. Simultaneously, recent geometric and reasoning architectures---including Hyperbolic Mixture-of-Curvature LLMs (HELM~\cite{he2025helm}), 2-Simplicial and Linearized 2-Simplicial Attention~\cite{roy2026fastsimplex,linsimp2026}, and Energy-Based Transformers (EBTs~\cite{gladstone2026ebt})---report gains on specialized benchmarks, yet rarely pair \texttt{FlopCounterMode}-audited compute exponents with strict No-Free-Lunch negative controls and explicit failure-boundary characterization.
+
+We address this gap through \texttt{starTopo\_llm\_beyond} (v1--v12), a twelve-stage progressive falsification protocol designed around four non-negotiable audit invariants:
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Audited FLOP Accounting:} Every training and inference curve is billed via PyTorch's \texttt{FlopCounterMode} (or exact float64 operation counters in v1--v3), fitting $\log_{10}\mathrm{Error} = -\alpha \log_{10} C + b$ with OLS standard errors and multi-seed $95\%$ $t$-confidence intervals.
+  \item \textbf{Zero Compute-Phase I/O:} All datasets are staged strictly prior to timing; every GPU suite asserts \texttt{compute\_io\_calls == 0}.
+  \item \textbf{Strict Negative Controls:} Every positive breakout is paired with an adversarial null control---64D 8-way parity (v3), 8-edge XOR parity (v5), BLAKE2b hash labels (v7, v10a), planted-$K_4$ unsatisfiable 3-coloring instances (v8b, v9, v10b, v11a, v12b), and permuted-label real-world controls (v11c, v12a).
+  \item \textbf{Zero Hardcoding Verification:} Whenever a preprocessing shortcut is caught (variable-density degree shortcuts in v4, slot positional overfitting in v6, or explicit precomputed triangle lists in v11b), it is explicitly diagnosed and eliminated in the subsequent generation.
+\end{enumerate}
+
+\takeaway{Central Thesis (Scaling-Exponent Boundary Law)}{Topological and geometric operators steepen the compute scaling exponent $\alpha$ if and only if (i) the target invariant is genuinely higher-order or non-Euclidean, (ii) the representation tensor matches the algebraic order of the invariant without line-graph collapse, and (iii) test-time optimization preserves metric conditioning on-manifold. On 1-hop homophily or zero-main-effect parity tasks, geometric complexity yields zero exponent gain.}
+
+% =============================================================================
+% SECTION 2: FORMAL PROPOSITIONS
+% =============================================================================
+\section{Three Formal Obstructions and Conditioning Laws}
+
+Before presenting the audited v1--v12 empirical ledger, we formalize the three mathematical mechanisms governing every positive breakout and negative boundary observed on GPU hardware.
+
+\begin{proposition}[Whitney Line-Graph Obstruction for 1D Edge-Token Attention]
+\label{prop:whitney}
+Let $G=(V,E)$ be a simple undirected graph represented as an unordered set of 1D edge-fact tokens $\{x_e \in \mathbb{R}^d : e \in E\}$ without explicit 2D vertex-pair indexing $Z \in \mathbb{R}^{|V|\times |V|\times d_z}$. Any scalar attention-2-simplex operator $S = (P_0 P_0)\odot P_0$ formed from a symmetric pairwise edge-incidence attention matrix $P_0 \in \mathbb{R}^{|E|\times |E|}$ cannot distinguish a 3-cycle $K_3$ from a 3-star $K_{1,3}$ using line-graph triangle counts alone. Furthermore, an antisymmetric trilinear determinant $\det[Q_i, K_j, K'_k]$ (Sarrus' rule) over 1D edge embeddings vanishes on degenerate coplanar triples and reverses sign under odd edge permutations, failing to encode unsigned cyclic vertex closure $u_1=u_2, v_2=u_3, v_3=v_1$.
+\end{proposition}
+\begin{proof}[Proof Sketch]
+By Whitney's line-graph isomorphism theorem, $K_3$ and $K_{1,3}$ are the unique pair of non-isomorphic connected simple graphs sharing an isomorphic line graph $L(K_3) \cong L(K_{1,3}) \cong K_3$. Consequently, any operator that lifts a pairwise attention matrix $P_0$ on $E$ to scalar 2-simplices via $S_{ijk} = P_{0,ij}P_{0,jk}P_{0,ik}$ assigns identical 3-clique weights to three edges meeting at a single vertex ($K_{1,3}$) and three edges closing a triangle ($K_3$). In contrast, lifting to a 2D vertex-pair tensor $Z \in \mathbb{R}^{|V|\times |V|\times d_z}$ and applying index-contracted triangular multiplication $T_{ij} = \sum_{k=1}^{|V|} \phi_L(Z_{ik}) \odot \phi_R(Z_{kj})$ contracts explicitly over shared intermediate vertices $k$, isolating closed 3-cycles $i \to k \to j \to i$ while remaining strictly $S_{|V|}$-equivariant.
+\end{proof}
+
+\begin{proposition}[Exact Simplex Fisher-Riemannian Conditioning under Softmax Saturation]
+\label{prop:fisher}
+Let $z \in \mathbb{R}^{|V|\times C}$ denote logits over $C$ discrete classes with categorical distribution $p_v = \mathrm{softmax}(z_v)$, and let $E_\theta(G, p)$ be a differentiable Energy-Based Transformer verifier. Under a confident/saturated prior ($\max_c p_{v,c} = 1 - \epsilon$ with $\epsilon \ll 1$), standard Euclidean logit gradient descent $\Delta z_v^{\mathrm{Euc}} = -\eta \nabla_{z_v} E_\theta$ suffers vanishing step norm $O(\epsilon)$. By contrast, the exact Fisher-Riemannian natural gradient on the categorical statistical manifold $\Delta^{C-1}$ satisfies
+\begin{equation}
+  \Delta z_v^{\mathrm{Fisher}} = -\eta\, \mathbf{F}(z_v)^{+} \nabla_{z_v} E_\theta = -\eta \left(\nabla_{p_v} E_\theta - \frac{1}{C}\mathbf{1}\mathbf{1}^\top \nabla_{p_v} E_\theta\right),
+  \label{eq:exact_fisher}
+\end{equation}
+which eliminates softmax saturation shrinkage identically with zero matrix inversion overhead.
+\end{proposition}
+\begin{proof}
+For the exponential-family parameterization $p_v = \mathrm{softmax}(z_v)$, the Fisher Information Matrix equals the softmax Jacobian: $\mathbf{F}(z_v) = \mathrm{Cov}_{p_v}(\nabla_{z_v}\log p_v) = \mathrm{diag}(p_v) - p_v p_v^\top = \frac{\partial p_v}{\partial z_v}$. By the chain rule, $\nabla_{z_v} E_\theta = \mathbf{F}(z_v) \nabla_{p_v} E_\theta$. When $p_{v,c^*} = 1-\epsilon$, every entry of $\mathbf{F}(z_v)$ scales as $O(\epsilon)$, crushing $\|\nabla_{z_v} E_\theta\|_2 = O(\epsilon)$ even when $\|\nabla_{p_v} E_\theta\|_2 = \Theta(1)$. Applying the Moore-Penrose pseudoinverse $\mathbf{F}(z_v)^{+}$ cancels $\mathbf{F}(z_v)$ on the tangent subspace $\mathbf{1}^\perp = \{u \in \mathbb{R}^C : \mathbf{1}^\top u = 0\}$, yielding $\mathbf{F}(z_v)^{+}\nabla_{z_v} E_\theta = \Pi_{\mathbf{1}^\perp}\nabla_{p_v} E_\theta$ directly via one reverse-mode pass with respect to $p$.
+\end{proof}
+
+\begin{remark}[Off-Manifold Surrogate-Gradient Drift]
+Even under Eq.~\eqref{eq:exact_fisher}, if $E_\theta$ is trained purely via supervised regression on discrete/noisy simplex states, iterative gradient descent steps off the training manifold into low-energy pockets where $E_\theta(G, p)$ decreases faster than true constraint violation. Calibrating $E_\theta$ via an adversarial Fisher-trajectory replay buffer plus Sobolev tangent-gradient alignment $\|\Pi_{\mathbf{1}^\perp}(\nabla_p E_\theta - \nabla_p E_{\mathrm{true}})\|_2^2$ (used strictly during training; zero oracle at inference) restores a valid descent field.
+\end{remark}
+
+\begin{proposition}[Curvature-Order Pareto Separation and Zero-Hardcode 2-Hop Wedge Contraction]
+\label{prop:curvature_order}
+Let $G=(V,E)$ be a sparse hybrid graph ($|E| = O(|V|\bar{d})$) combining hierarchical tree structure and local 3-cycles. Dense 2D triangular pair attention requires $\Theta(|V|^3 d)$ FLOPs and $\Theta(|V|^2 d)$ memory, whereas a Lorentzian hyperboloid expert ($K<0$) with $M$ multiscale landmarks plus a learned random-probe 2-hop wedge sketcher $S_u = \sum_{w \in \mathcal{N}(u)} \phi_\theta(h_w, r_w)$ ($r_w \sim \mathcal{N}(0, I_k / \sqrt{k})$) requires $O((|E| + |V|M)d)$ FLOPs and $O(|V|d)$ memory. For any pair $(u,v)$, the bilinear contraction $S_u \odot S_v$ concentrates in expectation on shared common neighbors $w \in \mathcal{N}(u)\cap \mathcal{N}(v)$ without any precomputed triangle list.
+\end{proposition}
+\begin{proof}[Proof Sketch]
+Expanding $S_u^\top S_v = \sum_{w \in \mathcal{N}(u)} \sum_{w' \in \mathcal{N}(v)} \phi_\theta(h_w, r_w)^\top \phi_\theta(h_{w'}, r_{w'})$, isotropic independent probes satisfy $\mathbb{E}[r_w^\top r_{w'}] = \mathbb{I}[w=w']$ with cross-term variance $O(1/k)$. Thus diagonal terms $w = w' \in \mathcal{N}(u)\cap \mathcal{N}(v)$ add coherently proportional to the 2-hop wedge multiplicity $|\mathcal{N}(u)\cap \mathcal{N}(v)|$ while non-shared neighbors average out, enabling 3-body triadic closure discovery purely from raw edges in $O(|E|d)$ time.
+\end{proof}
+
+% =============================================================================
+% SECTION 3: MASTER v1-v12 EMPIRICAL LEDGER
+% =============================================================================
+\section{Complete FLOP-Audited Empirical Arc (v1--v12)}
+
+Table~\ref{tab:master} summarizes the full twelve-generation progression, demonstrating how every positive breakout is bounded by an explicit negative control or algebraic obstruction.
+
+\begin{table*}[!htbp]
+\centering
+\caption{Master FLOP-audited progression across \texttt{starTopo\_llm\_beyond} v1--v12. Every GPU run passed zero compute-phase I/O (\texttt{compute\_io\_calls == 0}) and \texttt{FlopCounterMode} profiling on NVIDIA Tesla T4.}
+\label{tab:master}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+\textbf{Gen} & \textbf{Regime / Target Invariant} & \textbf{Baseline Metric ($\alpha$)} & \textbf{STarTopo Operator ($\alpha$)} & \textbf{Negative Control} & \textbf{Scientific Verdict} \\
+\midrule
+v1--v3 & Float64 Spectral / 256D / Graph & MC $\alpha=0.52\text{--}0.54$ & Duffy $\alpha=12.06$; Hutch++ $2.07$ & 64D 8-way parity ($0.491$ vs $0.491$) & Spectral decay law \& NFL floor \\
+v5 & 4-Regular 1-WL Cycle Count & Pairwise $R^2=-0.0003$ ($0.008$) & Simplicial-Hodge $R^2=0.9993$ ($0.827$) & 8-edge XOR RMSE $1.001 / 1.004$ & 1-WL breakout at $+0.56\%$ FLOPs \\
+v7 & 1D Fact-Token Cycle Parity & Std Attn $41.07\%$ ($-0.015$) & Hollow $S=(P_0^2)\odot P_0$: $39.53\%$ & BLAKE2b $36.7\% / 34.5\%$ & \textbf{Neg. Bound:} Whitney $K_3/K_{1,3}$ \\
+v8a & 2D Pair Tensor Cycle Parity & Axial $99.73\%$ ($\alpha=1.12$) & Triangular PairNet $100.0\%$ ($\alpha=2.22$) & Null label $32.1\% / 32.1\%$ & $2\times$ steeper $\alpha$ at $-22.5\%$ FLOPs \\
+v9 & Saturated-Prior 3-Coloring (Exact) & BoN $1.67\%$; Euclid $5.00\%$ & Kempe-Fisher $33.33\%$ ($\alpha=1.95$) & Planted-$K_4$: $0.0\%$ false solves & $20\times$ BoN, $6.7\times$ GD at $65.7\times <$ FLOPs \\
+v10a & 1D Fact-Token Sarrus 2-Simplex & Bilinear $37.67\%$ ($-0.011$) & Sarrus 2-Simplex $37.67\%$ ($-0.012$) & BLAKE2b $32.3\% / 32.7\%$ & \textbf{Neg. Bound:} 1D antisymmetry fails \\
+v10b & Supervised Neural EBT ($R^2=.994$) & BoN $9.45\%$ conf ($0.0\%$ solve) & Kempe-Fisher EBT $10.80\%$ ($0.0\%$ solve) & Planted-$K_4$: $0.0\%$ false solves & \textbf{Neg. Bound:} Off-manifold EBT drift \\
+v10c & Hybrid Tree+Cycle ($N=20$) & Euclid $82.25\%$ ($\alpha=0.56$) & Curvature-Order MoE $100.0\%$ ($\alpha=3.16$) & Null label $31.3\%\text{--}33.3\%$ & $5.6\times$ steeper $\alpha$; $2.13\times <$ Simp FLOPs \\
+v11a & Learned Fisher-Replay EBT (3-seed) & Replay-Euclid $0.83\%$ ($\alpha=0.116$) & Exact Fisher-Replay $14.17\%$ ($\alpha=0.410$) & Planted-$K_4$: $0.0\%$ false solves & \textbf{Breakout:} $17\times$ solves, $3.5\times$ $\alpha$ \\
+v11b & Asymptotic Sweep $N=20\to 2000$ & Dense $O(N^3)$ OOM $>256$ & Sparse MoE $191\,\text{MFLOPs}$ at $N=2000$ & Null $N=20$: $10.0\%\text{--}13.0\%$ & $133.8\times <$ Dense FLOPs at $N=256$ \\
+v11c & Real Cora Topic Classif. (5-seed) & Euclid $71.25\% \pm 1.45\%$ & Sparse MoE $71.03\% \pm 2.59\%$ & Permuted labels $12.0\%$ & \textbf{Neg. Bound:} 1-hop BoW homophily \\
+v12a & Real Cora Structural (5-seed) & Euclid $44.60\%$ Hier / $62.94\%$ LP & Zero-Hardcode MoE $56.37\%$ / $66.60\%$ & Permuted $33.3\%\text{--}34.0\%$ / $47.6\%$ & \textbf{Real Breakout:} $+11.8$ pts ($>4\sigma$) \\
+v12b & Unrolled Edge-EBT (3-seed) & Unrolled Euclid $5.00\%$ solve & Unrolled Fisher $13.89\%$ ($R^2=-0.26$) & Planted-$K_4$: $0.0\%$ false solves & Confirms v11a Pareto-optimal ($2.3\times <$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+% =============================================================================
+% SECTION 4: EXACT SIMPLEX FISHER-REPLAY EBT (v9 -> v10b -> v11a -> v12b)
+% =============================================================================
+\section{Shattering the Supervised Neural EBT Wall via Exact Simplex Fisher}
+
+In v9 (exact algebraic verifier under saturated prior $T=4.5$, mean $\max p = 0.881$), Euclidean latent GD collapsed to $5.00\%$ exact solves while Fisher-Riemannian ($21.67\%$) and Kempe-Fisher ($33.33\%$) scaled cleanly at $65.7\times$ fewer FLOPs than Best-of-128 ($1.67\%$). Replacing the exact verifier with a $69\text{k}$-parameter supervised neural EBT in v10b produced a striking failure: despite held-out $R^2 = 0.9936$ and Spearman rank correlation $0.9971$, \emph{all} gradient methods hit $0.0\%$ exact solves and lost to Best-of-N ($9.45\%$ vs.\ $10.80\%$ conflict).
+
+Table~\ref{tab:ebt} reports our 3-seed Tesla T4 audit of v11a and v12b. Combining Sobolev Fisher-trajectory replay calibration with the exact categorical-simplex natural gradient (Proposition~\ref{prop:fisher}) breaks the $0.0\%$ wall cleanly at the \emph{exact same FLOP budget} as Euclidean GD ($913.1\,\text{MFLOPs}$), yielding non-overlapping $95\%$ CIs in both conflict rate and scaling exponent $\alpha_{\mathrm{infer}}$. Adding 3-step bi-level unrolling plus a dense edge readout (v12b) matches the $\sim 14\%$ solve rate ($13.89\%\text{--}14.17\%$) but degrades scalar calibration ($R^2 = -0.258$ vs.\ $+0.929$) at $2.31\times$ higher FLOPs, establishing v11a as strictly Pareto-optimal among learned neural EBTs.
+
+\begin{table}[!htbp]
+\centering
+\caption{Multi-seed (3-seed mean $\pm$ 95\% $t$-CI) test-time scaling of 100\% learned neural EBTs on 24-node, 56-edge 3-coloring under saturated priors ($T=4.5$, single-pass conflict $15.92\%$, $0.0\%$ solves). Planted-$K_4$ UNSAT false-solve rate is $0.0\%$ across every method and seed.}
+\label{tab:ebt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Learned EBT Method (3 Seeds)} & \textbf{Infer FLOPs} & \textbf{Hard Conflict} & \textbf{Exact 0-Conflict Solves} & \textbf{Scaling $\alpha_{\mathrm{infer}}$} & \textbf{EBT $R^2$} \\
+\midrule
+v10b Supervised EBT Best-of-N & $458.3\,\text{M}$ & $11.70\% \pm 4.61\%$ & $0.00\% \pm 0.00\%$ & $0.081 \pm 0.084$ & $0.161$ \\
+v10b Supervised EBT Euclid GD & $913.1\,\text{M}$ & $13.16\% \pm 4.74\%$ & $0.28\% \pm 1.20\%$ & $0.055 \pm 0.121$ & $0.161$ \\
+v11a Replay-Sobolev Euclid GD & $913.1\,\text{M}$ & $10.51\% \pm 0.28\%$ & $0.83\% \pm 2.07\%$ & $0.116 \pm 0.020$ & $0.869$ \\
+\textbf{v11a Replay + Exact Fisher} & $\mathbf{913.1\,\text{M}}$ & $\mathbf{3.52\% \pm 0.34\%}$ & $\mathbf{14.17\% \pm 6.21\%}$ & $\mathbf{0.410 \pm 0.021}$ & $\mathbf{0.869}$ \\
+\textbf{v11a Replay + Kempe + Fisher} & $1{,}083.6\,\text{M}$ & $\mathbf{3.52\% \pm 0.71\%}$ & $\mathbf{14.44\% \pm 9.34\%}$ & $0.389 \pm 0.040$ & $0.869$ \\
+\midrule
+v12b Unrolled Edge-EBT Euclid GD & $2{,}109.6\,\text{M}$ & $5.46\% \pm 1.90\%$ & $5.00\% \pm 5.48\%$ & $0.322 \pm 0.120$ & $-0.258$ \\
+v12b Unrolled Edge-EBT Exact Fisher & $2{,}109.6\,\text{M}$ & $3.58\% \pm 0.82\%$ & $13.89\% \pm 9.34\%$ & $0.105 \pm 0.168$ & $-0.258$ \\
+v12b Unrolled + Kempe + Fisher & $2{,}569.2\,\text{M}$ & $3.55\% \pm 0.91\%$ & $14.17\% \pm 10.95\%$ & $0.102 \pm 0.181$ & $-0.258$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+% SECTION 5: CURVATURE-ORDER MOE & REAL CORA ZERO-HARDCODE BREAKOUT
+% =============================================================================
+\section{Curvature-Order MoE: Asymptotic Scaling (\texorpdfstring{$N=20\to 2{,}000$}{N=20 to 2,000}) and Real Cora}
+
+\subsection{Cross-Curvature \texorpdfstring{$\times$}{x} Cross-Order Pareto Law (v10c \& v11b)}
+Prior hyperbolic MoEs such as HELM~\cite{he2025helm} mix curvatures strictly at the pairwise 1-simplex level, while higher-order transformers~\cite{roy2026fastsimplex,linsimp2026} operate in flat Euclidean space. On hybrid tree+cycle graphs (v10c, $N=20$, $1{,}200$ test graphs), Lorentzian Hyperbolic ($K=-0.788$, $4.31\,\text{MFLOPs/graph}$) beats Euclidean ($4.29\,\text{MFLOPs}$) by $+12.0$ points on hierarchy ($96.58\%$ vs.\ $84.58\%$) while dropping $-3.75$ points on cycles ($93.17\%$ vs.\ $96.92\%$)---a clean empirical confirmation of negative-curvature loop distortion. Routing jointly across Lorentzian ($K<0$) and simplicial experts (Curvature-Order MoE, $18.97\,\text{MFLOPs/graph}$) achieves $100.0\%$ joint exact accuracy, $4.3\times$ lower cross-entropy than pure simplicial ($0.00018$ vs.\ $0.00077$), and $\alpha_{\mathrm{joint}} = 3.16 \pm 0.51$ ($5.6\times$ Euclidean's $0.56$) at $2.13\times$ fewer FLOPs than pure simplicial ($40.45\,\text{MFLOPs}$).
+
+Figure~\ref{fig:scaling} plots the audited v11b asymptotic FLOP sweep from $N=20$ to $N=2{,}000$ on Tesla T4. By $N=256$, dense $O(N^3)$ simplicial attention reaches $3{,}275.8\,\text{MFLOPs/graph}$ ($133.8\times$ Sparse MoE's $24.48\,\text{MFLOPs}$) and exceeds the T4 VRAM OOM guard for $N \ge 1{,}024$. Sparse Curvature-Order MoE runs live at $N=2{,}000$ in $190.96\,\text{MFLOPs}$ and $21.76\,\text{MB}$ VRAM ($+7.7\%$ over Euclidean's $177.24\,\text{MFLOPs}$).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[
+  width=0.78\linewidth,
+  height=5.6cm,
+  xlabel={Graph / Context Size $N$},
+  ylabel={Forward FLOPs / Graph (MFLOPs)},
+  grid=both,
+  grid style={line width=0.2pt, draw=gray!25},
+  legend pos=north west,
+  legend style={font=\footnotesize, fill=white, fill opacity=0.9},
+  xtick={20,64,256,1024,2000},
+  xticklabels={20,64,256,1024,2000},
+  ymin=1, ymax=10000
+]
+\addplot[color=gray, mark=square*, thick, dashed] coordinates {
+  (20, 1.589) (64, 5.762) (256, 22.710) (1024, 90.420) (2000, 177.244)
+};
+\addlegendentry{Euclidean ($K=0$) / Lorentz ($K<0$)}
+
+\addplot[color=primary, mark=*, very thick] coordinates {
+  (20, 1.592) (64, 6.207) (256, 24.482) (1024, 96.947) (2000, 190.960)
+};
+\addlegendentry{STarTopo Sparse Curvature-Order MoE}
+
+\addplot[color=accent, mark=triangle*, very thick] coordinates {
+  (20, 7.911) (64, 104.072) (256, 3275.752)
+};
+\addlegendentry{Dense Simplicial $O(N^3)$ (OOM $>256$)}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Audited \texttt{FlopCounterMode} forward FLOP scaling on NVIDIA Tesla T4 ($N=20\to 2{,}000$, v11b). Dense $O(N^3)$ simplicial attention reaches $133.8\times$ Sparse MoE FLOPs at $N=256$ and hits the OOM guard for $N \ge 1{,}024$, while Sparse Curvature-Order MoE scales linearly to $N=2{,}000$ in $21.76\,\text{MB}$ VRAM.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Real-World Cora (\texorpdfstring{$N=2{,}708$}{N=2,708}): Homophily Null vs.\ Zero-Hardcode Structural Breakout}
+To eliminate all synthetic-graph and preprocessing confounds, we benchmarked the real-world Cora citation network ($N=2{,}708$ papers, $5{,}278$ undirected citation edges, SHA-256 verified) across 5 independent seeds under two contrasting task regimes (Table~\ref{tab:cora}):
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{v11c Homophily Null Boundary (Topic Classification):} On 7-class bag-of-words topic classification, Euclidean ($71.25\% \pm 1.45\%$), Lorentzian ($71.16\% \pm 1.85\%$), and Sparse MoE ($71.03\% \pm 2.59\%$) produce a clean statistical tie (null control $12.0\%$), confirming that 1-hop text homophily requires no higher-order geometry.
+  \item \textbf{v12a Zero-Hardcode Structural Breakout:} Removing all precomputed triangle indices (verified zero-hardcode flag \texttt{true}) and evaluating on held-out real triadic-closure link prediction (hard 2--3 hop negatives) and multi-hop citation-hierarchy distance (1--2 / 3--4 / 5+ hops), our Zero-Hardcode Curvature-Order MoE (Proposition~\ref{prop:curvature_order}) delivers a $+11.77$-point ($>4\sigma$, non-overlapping $95\%$ CI) gain on multi-hop hierarchy, $+3.66$ points on triadic link prediction, and $16.9\%$ lower joint test loss at $1.34\times$ forward FLOPs.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{Real-world Cora citation network ($N=2{,}708$, $5{,}278$ edges, 5-seed mean $\pm$ 95\% $t$-CI) contrasting v11c 1-hop topic homophily (null tie) against v12a zero-hardcode higher-order structural reasoning (non-overlapping 95\% CI breakout).}
+\label{tab:cora}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Model (Real Cora, 5 Seeds)} & \textbf{Fwd FLOPs} & \textbf{v11c Topic Acc} & \textbf{v12a Triadic LP AUC} & \textbf{v12a Multi-Hop Hier.} & \textbf{v12a Joint Loss} \\
+\midrule
+Euclidean ($K=0$) & $0.76\,\text{G}$ & $71.25\% \pm 1.45\%$ & $62.94\% \pm 3.07\%$ & $44.60\% \pm 4.81\%$ & $6.668 \pm 0.226$ \\
+Lorentz + 32 Landmarks ($K<0$) & $0.80\,\text{G}$ & $71.16\% \pm 1.85\%$ & $63.82\% \pm 2.67\%$ & $44.77\% \pm 3.13\%$ & $6.224 \pm 0.317$ \\
+\textbf{Zero-Hardcode Curvature MoE} & $1.01\,\text{G}$ & $71.03\% \pm 2.59\%$ & $\mathbf{66.60\% \pm 2.63\%}$ & $\mathbf{56.37\% \pm 2.22\%}$ & $\mathbf{5.540 \pm 0.238}$ \\
+\midrule
+Null Control (Permuted Targets) & --- & $12.0\%$ & $47.6\%\text{--}50.4\%$ & $33.3\%\text{--}34.0\%$ & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+% SECTION 6: LIMITATIONS & REPRODUCIBILITY
+% =============================================================================
+\section{Limitations, Honest Diagnostics, and Reproducibility Ledger}
+
+Three limitations warrant explicit note. First, while v11a's Exact Simplex Fisher-Replay EBT reaches $14.44\%$ exact solves ($17\times$ Replay-Euclid), it remains below v9's exact-oracle ceiling ($33.33\%$), indicating residual approximation error near the zero-energy boundary of 24-node combinatorial basins. Second, in v12a's transductive Cora setup, all three models exhibited negative late-epoch loss scaling ($\alpha_{\mathrm{joint}} \in [-0.62, -0.53]$) due to overfitting after early convergence, though Zero-Hardcode MoE achieved both the lowest loss and least overfitting. Third, scaling Zero-Hardcode Curvature-Order MoE and Exact Simplex Fisher-Replay EBTs to autoregressive language modeling ($>1\text{B}$ parameters) remains future work.
+
+Table~\ref{tab:sha} provides the cryptographic SHA-256 verification ledger for all audited Tesla T4 VerifyPack artifacts generated across v7--v12.
+
+\begin{table}[!htbp]
+\centering
+\caption{Reproducible Tesla T4 artifact SHA-256 verification ledger (\texttt{compute\_io\_calls == 0} across all runs).}
+\label{tab:sha}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrl}
+\toprule
+\textbf{Suite} & \textbf{Primary Artifact} & \textbf{Wall (s)} & \textbf{VRAM (MB)} & \textbf{SHA-256 (Prefix / Full)} \\
+\midrule
+v7 & \texttt{v7\_ledger.csv} & $129.99$ & $204.9$ & \texttt{d2113c6267459512b324c558f8946978b602174997568249c6c05b879fd136e0} \\
+v8a & \texttt{v8\_triangular\_ledger.csv} & $539.05$ & $869.4$ & \texttt{89da5fd53355c8e82cf56bd864fb3c160d45c081c6651225dae51d86c3884acf} \\
+v8b & \texttt{v8\_latent\_verifier\_ledger.csv} & $8.61$ & $34.8$ & \texttt{042090a3775d251a6d83dba3b2497a15af8554ca2bbe37dc6210d783fd631a15} \\
+v9 & \texttt{v9\_kempe\_fisher\_ledger.csv} & $8.30$ & $34.8$ & \texttt{cd4aab474eb289e3f89794391a988bcbd0db019ba71445813336c7d47d6312cb} \\
+v10a & \texttt{v10a\_sarrus\_2simplex\_ledger.csv} & $112.51$ & $762.1$ & \texttt{3849b1645fa292b4d31073363701b3b9694a20407085fcaa9e3c819f77f14178} \\
+v10b & \texttt{v10b\_fisher\_ebt\_ledger.csv} & $19.07$ & $48.4$ & \texttt{489b9b2c35956631fbaf63f9688990711138139b172abd5c3d39c3b153eba930} \\
+v10c & \texttt{v10c\_curvature\_moe\_ledger.csv} & $186.16$ & $729.3$ & \texttt{6e45a3f1feb1ee36b20efd847c65633ac6f5c97bac300b5658ed2537a78124d5} \\
+v11 & \texttt{v11\_unified\_diagnostic.png} & $136.37$ & $290.6$ & \texttt{1a81ab87ac70ee77c8d00bc427effab40f88b36a619b7f8f3ac46b6f604b9a95} \\
+v12 & \texttt{v12\_zero\_hardcode\_diagnostic.png} & $174.46$ & $521.1$ & \texttt{bb74f812d2635f7e0a364d77c721eac5c05ec27290f0779b1cfa639be8fee492} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+% REFERENCES (Verbatim Retrieved Literature URLs Only)
+% =============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{roy2026fastsimplex}
+A.~Roy et al.
+\newblock Fast and Simplex: 2-Simplicial Attention.
+\newblock \emph{ICLR 2026 (OpenReview)}, 2026.
+\newblock \url{https://openreview.net/pdf?id=xrAOvoTfJq}
+
+\bibitem{gladstone2026ebt}
+A.~Gladstone et al.
+\newblock Energy-Based Transformers are Scalable Learners and Thinkers.
+\newblock \emph{Proceedings of ICLR 2026}, 2026.
+\newblock \url{https://proceedings.iclr.cc/paper_files/paper/2026/file/e19a65fd53b6f9a88b354da98813465d-Paper-Conference.pdf}
+
+\bibitem{he2025helm}
+N.~He, R.~Anand, H.~Madhu, A.~Maatouk, S.~Krishnaswamy, L.~Tassiulas, M.~Yang, and R.~Ying.
+\newblock HELM: Hyperbolic Large Language Models via Mixture-of-Curvature Experts.
+\newblock \emph{NeurIPS 2025}, 2025.
+\newblock \url{https://neurips.cc/virtual/2025/poster/117992}
+
+\bibitem{linsimp2026}
+Truth Audit Labs and Ashoka University.
+\newblock Linearized 2-Simplicial Attention (LINSIMP).
+\newblock \emph{NeurIPS 2026 (OpenReview)}, 2026.
+\newblock \url{https://openreview.net/pdf/5cc03a1a76258fb3f5a01f258ca6c8fcf2c9ce83.pdf}
+
+\bibitem{topoeval2026}
+TopoEval Authors.
+\newblock TopoEval: Evaluating Topological Reasoning in Large Language Models.
+\newblock \emph{Findings of EMNLP 2026}, 2026.
+\newblock \url{https://aclanthology.org/2026.findings-emnlp.1475.pdf}
+
+\bibitem{trajcoh2026}
+Trajectory Coherence Authors.
+\newblock Trajectory Coherence in Latent Reasoning.
+\newblock \emph{arXiv:2601.13358}, 2026.
+\newblock \url{https://arxiv.org/html/2601.13358v1}
+
+\bibitem{semman2026}
+Semantic Manifolds Authors.
+\newblock Latent Semantic Manifolds in Deep Transformers.
+\newblock \emph{arXiv:2603.22301}, 2026.
+\newblock \url{https://arxiv.org/html/2603.22301v1}
+
+\bibitem{tdl2026}
+Topological Deep Learning Challenge 2026 Organizers.
+\newblock Topological Deep Learning Challenge 2026.
+\newblock \emph{arXiv:2611.10046}, 2026.
+\newblock \url{https://arxiv.org/html/2611.10046v1}
+
+\end{thebibliography}
+
+\end{document}
