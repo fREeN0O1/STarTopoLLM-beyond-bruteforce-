@@ -1,0 +1,104 @@
+{
+  "suite": "starTopo_llm_beyond_v2",
+  "compute_audit": {
+    "compute_io_calls": 0,
+    "compute_wall_seconds": 26.8781,
+    "zero_io_invariant_passed": true
+  },
+  "spectral_and_manifold_gate": {
+    "tier1_beta": 7.1085,
+    "tier2a_beta": 1.2013,
+    "tier2a_d_mle": 9.49,
+    "tier2a_d95_global": 45,
+    "tier2a_coherence_brute": 0.0042,
+    "tier2a_coherence_v2": 0.7321,
+    "tier2a_escape_brute": 0.0409,
+    "tier2a_escape_v2": 0.7278,
+    "tier2b_exact_triangles": 3386,
+    "tier2b_betti1_exact": 762,
+    "tier3_beta": 0.128
+  },
+  "scaling_exponents": {
+    "tier1_mc": {
+      "alpha": 0.5177,
+      "alpha_se": 0.0182,
+      "r_squared": 0.9951,
+      "min_error": 0.0021389626877112225,
+      "max_flops": 3538944.0
+    },
+    "tier1_q0": {
+      "alpha": 0.8698,
+      "alpha_se": 0.0619,
+      "r_squared": 0.9801,
+      "min_error": 3.050182566727211e-05,
+      "max_flops": 4325376.0
+    },
+    "tier1_global_c0_cusp": {
+      "alpha": 1.3766,
+      "alpha_se": 0.3652,
+      "r_squared": 0.7397,
+      "min_error": 1.9678247259458104e-07,
+      "max_flops": 865536.0
+    },
+    "tier1_duffy_resolved": {
+      "alpha": 12.0577,
+      "alpha_se": 1.3222,
+      "r_squared": 0.9541,
+      "min_error": 2.22e-16,
+      "max_flops": 208896.0
+    },
+    "tier2a_brute_bon_256d": {
+      "alpha": 0.3105,
+      "alpha_se": 0.0411,
+      "r_squared": 0.9345,
+      "min_error": 0.14364328517721306,
+      "max_flops": 35127296.0
+    },
+    "tier2a_v1_fixed_depth_256d": {
+      "alpha": 0.0224,
+      "alpha_se": 0.041,
+      "r_squared": 0.0695,
+      "min_error": 0.023467037732384257,
+      "max_flops": 44356096.0
+    },
+    "tier2a_v2_riemannian_handoff_256d": {
+      "alpha": 10.0241,
+      "alpha_se": 3.0645,
+      "r_squared": 0.7279,
+      "min_error": 0.0012126249123756443,
+      "max_flops": 1934816.0
+    },
+    "tier2b_brute_triplet_mc": {
+      "alpha": 0.5445,
+      "alpha_se": 0.0124,
+      "r_squared": 0.9984,
+      "min_error": 0.01743779189285327,
+      "max_flops": 1536000.0
+    },
+    "tier2b_simplicial_hodge_spectral": {
+      "alpha": 2.0749,
+      "alpha_se": 0.1398,
+      "r_squared": 0.9822,
+      "min_error": 0.00103146656518441,
+      "max_flops": 1257984.0
+    },
+    "tier3_mc_64d_parity": {
+      "alpha": 0.5181,
+      "alpha_se": 0.0329,
+      "r_squared": 0.988,
+      "min_error": 0.002740387819484315,
+      "max_flops": 50331648.0
+    },
+    "tier3_q0_64d_parity": {
+      "alpha": 0.5711,
+      "alpha_se": 0.0279,
+      "r_squared": 0.9929,
+      "min_error": 0.0025527425670455843,
+      "max_flops": 75759616.0
+    }
+  },
+  "artifacts_sha256": {
+    "starTopo_llm_beyond_v2_ledger.csv": "d30a087453f48b95978e3fad5bf704267af06a9a70226bff0bbb985342154c33",
+    "starTopo_llm_beyond_v2_diagnostic.png": "5b8bf30ee737007b38de0b5471bee9e9783651391c89ebf4ff184044c99b482c"
+  }
+}
